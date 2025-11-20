@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>头颈癌放疗患者CRF风险预测工具</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            font-family: "Microsoft YaHei", sans-serif;
+            padding-bottom: 20px;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1.5rem 0;
+            border-radius: 0 0 20px 20px;
+            margin-bottom: 1.5rem;
+        }
+        
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            margin-bottom: 1.5rem;
+        }
+        
+        .input-section {
+            background: white;
+            padding: 1.5rem;
+        }
+        
+        .risk-low { color: #28a745; }
+        .risk-medium { color: #ffc107; }
+        .risk-high { color: #dc3545; }
+        
+        .risk-card {
+            padding: 1.5rem;
+            text-align: center;
+            border-radius: 15px;
+            margin-bottom: 1.5rem;
+        }
+        
+        .risk-low-bg { 
+            background: linear-gradient(135deg, #f6ffed 0%, #d9f7be 100%);
+            border: 2px solid #28a745;
+        }
+        .risk-medium-bg { 
+            background: linear-gradient(135deg, #fffbe6 0%, #ffe58f 100%);
+            border: 2px solid #ffc107;
+        }
+        .risk-high-bg { 
+            background: linear-gradient(135deg, #fff2f0 0%, #ffccc7 100%);
+            border: 2px solid #dc3545;
+        }
+        
+        .suggestion-item {
+            border-left: 4px solid #1890ff;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .btn-predict {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.1rem;
+            border-radius: 25px;
+            color: white;
+            width: 100%;
+            margin-top: 10px;
+        }
+        
+        .feature-icon {
+            width: 20px;
+            margin-right: 8px;
+            color: #667eea;
+        }
+        
+        .form-select {
+            height: 50px;
+            font-size: 16px;
+        }
+        
+        .form-label {
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+        
+        .input-group {
+            margin-bottom: 15px;
+        }
+        
+        .footer {
+            background: #343a40;
+            color: white;
+            padding: 1rem 0;
+            margin-top: 2rem;
+            border-radius: 15px 15px 0 0;
+        }
+        
+        .form-column {
+            padding: 0 10px;
+        }
+        
+        @media (max-width: 768px) {
+            .form-column {
+                padding: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 头部区域 -->
+    <div class="header">
+        <div class="container">
+            <h1 class="text-center">
+                <i class="fas fa-stethoscope"></i>
+                头颈癌放疗患者CRF风险预测工具
+            </h1>
+            <p class="text-center mb-0">基于SGD机器学习模型的个性化风险评估</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="row">
+            <!-- 左侧输入区域 -->
+            <div class="col-lg-8">
+                <div class="card input-section">
+                    <h4 class="mb-4">
+                        <i class="fas fa-edit feature-icon"></i>
+                        患者信息输入
+                    </h4>
+                    
+                    <form id="predictionForm">
+                        <div class="row">
+                            <!-- 左列 - 7个特征 -->
+                            <div class="col-md-6 form-column">
+                                <div class="input-group">
+                                    <label class="form-label">睡眠障碍</label>
+                                    <select class="form-select" id="sleep_disorder" required>
+                                        <option value="">请选择...</option>
+                                        <option value="0">无睡眠障碍</option>
+                                        <option value="1">有睡眠障碍</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="input-group">
+                                    <label class="form-label">焦虑程度</label>
+                                    <select class="form-select" id="anxiety" required>
+                                        <option value="">请选择...</option>
+                                        <option value="1">正常范围</option>
+                                        <option value="2">轻度焦虑</option>
+                                        <option value="3">中度焦虑</option>
+                                        <option value="4">重度焦虑</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="input-group">
+                                    <label class="form-label">抑郁程度</label>
+                                    <select class="form-select" id="depress" required>
+                                        <option value="">请选择...</option>
+                                        <option value="1">正常范围</option>
+                                        <option value="2">轻度抑郁</option>
+                                        <option value="3">中度抑郁</option>
+                                        <option value="4">重度抑郁</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="input-group">
+                                    <label class="form-label">肿瘤分期</label>
+                                    <select class="form-select" id="clinical_stage" required>
+                                        <option value="">请选择...</option>
+                                        <option value="1">Ⅰ期</option>
+                                        <option value="2">Ⅱ期</option>
+                                        <option value="3">Ⅲ期</option>
+                                        <option value="4">Ⅳ期</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="input-group">
+                                    <label class="form-label">放疗次数</label>
+                                    <select class="form-select" id="radiotherapy_sessions" required>
+                                        <option value="">请选择...</option>
+                                        <option value="1">1-10次</option>
+                                        <option value="2">11-20次</option>
+                                        <option value="3">21-30次</option>
+                                        <option value="4">≥31次</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="input-group">
+                                    <label class="form-label">营养风险</label>
+                                    <select class="form-select" id="nutritional_risk" required>
+                                        <option value="">请选择...</option>
+                                        <option value="0">无营养风险</option>
+                                        <option value="1">有营养风险</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="input-group">
+                                    <label class="form-label">疼痛</label>
+                                    <select class="form-select" id="pain" required>
+                                        <option value="">请选择...</option>
+                                        <option value="0">无疼痛</option>
+                                        <option value="1">有疼痛</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <!-- 右列 - 7个特征 -->
+                            <div class="col-md-6 form-column">
+                                <div class="input-group">
+                                    <label class="form-label">血清白蛋白</label>
+                                    <select class="form-select" id="albumin" required>
+                                        <option value="">请选择...</option>
+                                        <option value="0">≥35g/L (正常)</option>
+                                        <option value="1"><35g/L (异常)</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="input-group">
+                                    <label class="form-label">社会支持</label>
+                                    <select class="form-select" id="social_support" required>
+                                        <option value="">请选择...</option>
+                                        <option value="1">低支持</option>
+                                        <option value="2">中支持</option>
+                                        <option value="3">高支持</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="input-group">
+                                    <label class="form-label">病情程度</label>
+                                    <select class="form-select" id="disease_severity" required>
+                                        <option value="">请选择...</option>
+                                        <option value="0">轻度</option>
+                                        <option value="1">重度</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="input-group">
+                                    <label class="form-label">家庭月收入</label>
+                                    <select class="form-select" id="monthly_income" required>
+                                        <option value="">请选择...</option>
+                                        <option value="1"><1000元</option>
+                                        <option value="2">1000-2999元</option>
+                                        <option value="3">3000-4999元</option>
+                                        <option value="4">5000-7999元</option>
+                                        <option value="5">≥8000元</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="input-group">
+                                    <label class="form-label">Charlson合并症指数</label>
+                                    <select class="form-select" id="charlson_index" required>
+                                        <option value="">请选择...</option>
+                                        <option value="1">低</option>
+                                        <option value="2">中</option>
+                                        <option value="3">高</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="input-group">
+                                    <label class="form-label">主要陪护者</label>
+                                    <select class="form-select" id="primary_caregiver" required>
+                                        <option value="">请选择...</option>
+                                        <option value="1">父母</option>
+                                        <option value="2">配偶</option>
+                                        <option value="3">子女</option>
+                                        <option value="4">无</option>
+                                        <option value="5">其他</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="input-group">
+                                    <label class="form-label">治疗方式</label>
+                                    <select class="form-select" id="treatment_modality" required>
+                                        <option value="">请选择...</option>
+                                        <option value="1">单独放疗</option>
+                                        <option value="2">放疗+化疗</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="text-center mt-4">
+                            <button type="submit" class="btn btn-predict">
+                                <i class="fas fa-calculator me-2"></i>
+                                计算CRF风险
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- 右侧结果显示区域 -->
+            <div class="col-lg-4">
+                <div class="card input-section">
+                    <h4 class="mb-4">
+                        <i class="fas fa-chart-line feature-icon"></i>
+                        风险评估结果
+                    </h4>
+                    
+                    <!-- 初始提示 -->
+                    <div id="initialPrompt">
+                        <div class="text-center text-muted py-4">
+                            <i class="fas fa-arrow-left display-1 mb-3"></i>
+                            <h5>请输入患者信息</h5>
+                            <p>在左侧填写完整的临床特征后，点击"计算CRF风险"按钮获取评估结果</p>
+                        </div>
+                    </div>
+
+                    <!-- 风险预测结果 -->
+                    <div id="resultSection" style="display: none;">
+                        <div class="risk-card" id="riskCard">
+                            <div id="riskIcon" class="display-1 mb-3">😊</div>
+                            <h2 id="riskLevel" class="mb-2 risk-low">低风险</h2>
+                            <div id="riskProbability" class="h4 mb-3">概率: <strong>25.0%</strong></div>
+                            <p id="riskDescription" class="text-muted">患者CRF风险较低，建议常规监测</p>
+                        </div>
+
+                        <!-- 个性化建议 -->
+                        <div class="mt-4">
+                            <h5 class="mb-3">
+                                <i class="fas fa-lightbulb feature-icon"></i>
+                                个性化护理建议
+                            </h5>
+                            <div id="suggestionsContainer">
+                                <div class="suggestion-item">
+                                    <strong>一般建议：</strong> 继续保持健康生活方式，定期进行CRF筛查。
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="container text-center">
+            <p class="mb-0">头颈癌CRF风险预测工具 &copy; 2024 - 基于SGD机器学习模型</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // 使用您提供的模型参数
+        const modelParams = {
+            coefficients: [0.19845992593931913, 0.060263202444183206, -0.03945206175960183, 0.14764029126392933, 0.037427132504983605, 0.07136961362617603, 0.03670793347578462, -0.02999599619400203, -0.12890036908176108, 0.005003638342945136, -0.0005641553022640762, -0.019438864368992184, 0.12529325580467057, 0.2156108626630342],
+            intercept: -0.10341124040986627,
+            featureMeans: [0.50625, 2.43, 2.45, 2.50625, 2.51125, 0.475, 0.485, 0.515, 2.025, 0.52375, 2.98125, 2.0225, 2.88, 1.45125],
+            featureScales: [0.4999609359740019, 1.102315744240279, 1.1247221879201994, 1.1269254356433704, 1.1246659226188016, 0.4993746088859544, 0.4997749493522059, 0.4997749493522059, 0.8120190884455858, 0.4994356189740576, 1.414531172332374, 0.8151648606263643, 1.4346079603849966, 0.49761776244422784]
+        };
+
+        class CRFPredictor {
+            constructor() {
+                this.initializeEventListeners();
+            }
+
+            initializeEventListeners() {
+                document.getElementById('predictionForm').addEventListener('submit', (e) => this.handleFormSubmit(e));
+            }
+
+            handleFormSubmit(event) {
+                event.preventDefault();
+                
+                if (!this.validateAllInputs()) {
+                    alert('请填写完整的患者信息，并确保所有输入值在有效范围内');
+                    return;
+                }
+
+                this.showLoading();
+                
+                // 模拟计算延迟
+                setTimeout(() => {
+                    try {
+                        this.performPrediction();
+                    } catch (error) {
+                        console.error('预测错误:', error);
+                        this.showErrorResult('预测过程中发生错误，请检查输入数据');
+                    }
+                }, 800);
+            }
+
+            validateAllInputs() {
+                const form = document.getElementById('predictionForm');
+                const inputs = form.querySelectorAll('select[required]');
+                let allValid = true;
+
+                inputs.forEach(input => {
+                    if (!input.value) {
+                        input.classList.add('is-invalid');
+                        allValid = false;
+                    } else {
+                        input.classList.remove('is-invalid');
+                    }
+                });
+
+                return allValid;
+            }
+
+            showLoading() {
+                document.getElementById('initialPrompt').style.display = 'none';
+                document.getElementById('resultSection').style.display = 'none';
+                
+                // 简单加载效果
+                const resultSection = document.getElementById('resultSection');
+                resultSection.innerHTML = `
+                    <div class="text-center py-4">
+                        <div class="spinner-border text-primary mb-3" role="status">
+                            <span class="visually-hidden">计算中...</span>
+                        </div>
+                        <p>正在计算风险，请稍候...</p>
+                    </div>
+                `;
+                resultSection.style.display = 'block';
+            }
+
+            performPrediction() {
+                const featureData = this.collectFeatureData();
+                const probability = this.predict(featureData);
+                this.showPredictionResult(probability, featureData);
+            }
+
+            collectFeatureData() {
+                return {
+                    sleep_disorder: parseInt(document.getElementById('sleep_disorder').value),
+                    anxiety: parseInt(document.getElementById('anxiety').value),
+                    depress: parseInt(document.getElementById('depress').value),
+                    clinical_stage: parseInt(document.getElementById('clinical_stage').value),
+                    radiotherapy_sessions: parseInt(document.getElementById('radiotherapy_sessions').value),
+                    nutritional_risk: parseInt(document.getElementById('nutritional_risk').value),
+                    pain: parseInt(document.getElementById('pain').value),
+                    albumin: parseInt(document.getElementById('albumin').value),
+                    social_support: parseInt(document.getElementById('social_support').value),
+                    disease_severity: parseInt(document.getElementById('disease_severity').value),
+                    monthly_income: parseInt(document.getElementById('monthly_income').value),
+                    charlson_index: parseInt(document.getElementById('charlson_index').value),
+                    primary_caregiver: parseInt(document.getElementById('primary_caregiver').value),
+                    treatment_modality: parseInt(document.getElementById('treatment_modality').value)
+                };
+            }
+
+            predict(featureData) {
+                // 转换为特征数组 - 确保与模型参数顺序一致
+                const features = [
+                    featureData.sleep_disorder,
+                    featureData.anxiety,
+                    featureData.depress,
+                    featureData.clinical_stage,
+                    featureData.radiotherapy_sessions,
+                    featureData.nutritional_risk,
+                    featureData.pain,
+                    featureData.albumin,
+                    featureData.social_support,
+                    featureData.disease_severity,
+                    featureData.monthly_income,
+                    featureData.charlson_index,
+                    featureData.primary_caregiver,
+                    featureData.treatment_modality
+                ];
+
+                // 特征标准化
+                const scaledFeatures = this.scaleFeatures(features);
+                
+                // 线性组合
+                let linearOutput = modelParams.intercept;
+                for (let i = 0; i < modelParams.coefficients.length; i++) {
+                    linearOutput += modelParams.coefficients[i] * scaledFeatures[i];
+                }
+                
+                // Sigmoid函数计算概率
+                const probability = 1 / (1 + Math.exp(-linearOutput));
+                
+                return probability;
+            }
+
+            scaleFeatures(features) {
+                const scaled = [];
+                for (let i = 0; i < features.length; i++) {
+                    scaled.push((features[i] - modelParams.featureMeans[i]) / modelParams.featureScales[i]);
+                }
+                return scaled;
+            }
+
+            showPredictionResult(probability, featureData) {
+                const riskInfo = this.getRiskLevel(probability);
+                const suggestions = this.generateSuggestions(probability, featureData);
+                
+                this.updateRiskDisplay(probability, riskInfo);
+                this.updateSuggestions(suggestions);
+            }
+
+            getRiskLevel(probability) {
+                if (probability < 0.3) {
+                    return {
+                        level: '低风险',
+                        style: 'risk-low',
+                        bgStyle: 'risk-low-bg',
+                        icon: '😊',
+                        description: '患者CRF风险较低，建议常规监测和健康生活方式维持'
+                    };
+                } else if (probability < 0.7) {
+                    return {
+                        level: '中风险',
+                        style: 'risk-medium',
+                        bgStyle: 'risk-medium-bg',
+                        icon: '😐',
+                        description: '患者存在中度CRF风险，建议加强症状监测和预防性干预'
+                    };
+                } else {
+                    return {
+                        level: '高风险',
+                        style: 'risk-high',
+                        bgStyle: 'risk-high-bg',
+                        icon: '😰',
+                        description: '患者CRF风险较高，需要立即进行综合评估和积极干预'
+                    };
+                }
+            }
+
+            updateRiskDisplay(probability, riskInfo) {
+                const probabilityPercent = (probability * 100).toFixed(1);
+                
+                document.getElementById('riskIcon').textContent = riskInfo.icon;
+                document.getElementById('riskLevel').textContent = riskInfo.level;
+                document.getElementById('riskLevel').className = `mb-2 ${riskInfo.style}`;
+                document.getElementById('riskProbability').innerHTML = `概率: <strong>${probabilityPercent}%</strong>`;
+                document.getElementById('riskDescription').textContent = riskInfo.description;
+                
+                const riskCard = document.getElementById('riskCard');
+                riskCard.className = `risk-card ${riskInfo.bgStyle}`;
+            }
+
+            generateSuggestions(probability, featureData) {
+                const suggestions = [];
+
+                // 基于总体风险的建议
+                if (probability > 0.7) {
+                    suggestions.push({
+                        type: '紧急干预',
+                        content: '立即安排多学科团队评估，制定综合干预方案，加强症状监测频率。'
+                    });
+                } else if (probability > 0.5) {
+                    suggestions.push({
+                        type: '预防干预',
+                        content: '加强症状筛查，实施预防性干预措施，定期评估治疗效果。'
+                    });
+                }
+
+                // 基于具体特征的建议
+                if (featureData.sleep_disorder === 1) {
+                    suggestions.push({
+                        type: '睡眠管理',
+                        content: '制定规律作息计划，避免睡前使用电子设备，创造安静睡眠环境。'
+                    });
+                }
+
+                if (featureData.anxiety >= 3) {
+                    suggestions.push({
+                        type: '心理支持',
+                        content: '提供心理支持和放松训练，推荐参加支持小组，必要时转诊心理科。'
+                    });
+                }
+
+                if (featureData.depress >= 3) {
+                    suggestions.push({
+                        type: '抑郁干预',
+                        content: '评估抑郁程度，提供心理疏导，必要时转诊精神心理科进行专业治疗。'
+                    });
+                }
+
+                if (featureData.nutritional_risk === 1) {
+                    suggestions.push({
+                        type: '营养支持',
+                        content: '咨询临床营养师制定个体化膳食方案，增加优质蛋白质摄入。'
+                    });
+                }
+
+                if (featureData.albumin === 1) {
+                    suggestions.push({
+                        type: '蛋白补充',
+                        content: '加强优质蛋白摄入（鱼、蛋、奶、豆制品），监测血清白蛋白水平。'
+                    });
+                }
+
+                if (featureData.primary_caregiver === 4) {
+                    suggestions.push({
+                        type: '社会支持',
+                        content: '患者无主要陪护者，建议联系社工或志愿者提供必要支持。'
+                    });
+                }
+
+                if (featureData.treatment_modality === 2) {
+                    suggestions.push({
+                        type: '治疗副作用管理',
+                        content: '同步放化疗患者需加强副作用监测和管理，特别是口腔黏膜炎和胃肠道反应。'
+                    });
+                }
+
+                // 如果没有特定建议，提供一般性建议
+                if (suggestions.length === 0) {
+                    suggestions.push({
+                        type: '健康维护',
+                        content: '继续保持健康生活方式，定期进行CRF筛查，维持现有护理方案。'
+                    });
+                }
+
+                return suggestions;
+            }
+
+            updateSuggestions(suggestions) {
+                const container = document.getElementById('suggestionsContainer');
+                let suggestionsHTML = '';
+
+                suggestions.forEach(suggestion => {
+                    suggestionsHTML += `
+                        <div class="suggestion-item">
+                            <strong>${suggestion.type}：</strong> ${suggestion.content}
+                        </div>
+                    `;
+                });
+
+                container.innerHTML = suggestionsHTML;
+                
+                // 显示结果区域
+                document.getElementById('resultSection').style.display = 'block';
+            }
+
+            showErrorResult(errorMessage) {
+                document.getElementById('resultSection').innerHTML = `
+                    <div class="risk-card risk-high-bg">
+                        <div class="display-1 mb-3">❌</div>
+                        <h2 class="mb-2 risk-high">计算错误</h2>
+                        <p class="text-muted">${errorMessage}</p>
+                    </div>
+                    <div class="mt-4">
+                        <div class="suggestion-item">
+                            <p class="mb-0">请刷新页面重试，或检查输入信息是否正确。</p>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('resultSection').style.display = 'block';
+            }
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🚀 初始化头颈癌CRF风险预测工具...');
+            window.predictor = new CRFPredictor();
+            
+            // 开发调试：填充测试数据
+            window.fillTestData = function() {
+                const testData = {
+                    'sleep_disorder': '1',
+                    'anxiety': '3',
+                    'depress': '2',
+                    'clinical_stage': '3',
+                    'radiotherapy_sessions': '2',
+                    'nutritional_risk': '1',
+                    'pain': '1',
+                    'albumin': '0',
+                    'social_support': '2',
+                    'disease_severity': '1',
+                    'monthly_income': '3',
+                    'charlson_index': '2',
+                    'primary_caregiver': '2',
+                    'treatment_modality': '2'
+                };
+
+                for (const [field, value] of Object.entries(testData)) {
+                    const element = document.getElementById(field);
+                    if (element) {
+                        element.value = value;
+                    }
+                }
+                console.log('测试数据已填充');
+            };
+            
+            // 自动填充测试数据以便演示
+            window.fillTestData();
+        });
+    </script>
+</body>
+</html>
